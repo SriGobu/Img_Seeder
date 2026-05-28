@@ -33,4 +33,41 @@ async function getWorkingDirectory() {
   return path.resolve(customPath);
 }
 
-getWorkingDirectory();
+const workingDir = await getWorkingDirectory();
+const parentPath = await getParentFolder(workingDir);
+
+async function getParentFolder(workingDir) {
+  const folderChoice = await select({
+    message: "Parent folder name?",
+    choices: [
+      { name: "Default (seeds)", value: "default" },
+      { name: "Custom name", value: "custom" },
+    ],
+  });
+
+  let folderName;
+
+  if (folderChoice === "default") {
+    folderName = "seeds";
+    console.log(chalk.green(`Using default folder name: ${folderName}`));
+  } else {
+    folderName = await input({
+      message: "Enter parent folder name:",
+      validate: (value) => {
+        if (value.trim() === "") {
+          return "Folder name cannot be empty.";
+        }
+        return true;
+      },
+    });
+  }
+
+  const parentPath = path.join(workingDir, folderName);
+
+  if (!fs.existsSync(parentPath)) {
+    fs.mkdirSync(parentPath, { recursive: true });
+  }
+
+  console.log(chalk.green(`Parent folder set to: ${parentPath}`));
+  return parentPath;
+}
