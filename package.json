@@ -1,0 +1,26 @@
+{
+  "name": "imgseeder",
+  "version": "1.0.0",
+  "description": "Offline image seeding tool for development and testing purposes.",
+  "main": "index.js",
+  "bin": {
+    "imgseeder": "./index.js"
+  },
+  "scripts": {
+    "start": "node index.js",
+    "test": "jest"
+  },
+  "keywords": [
+    "image",
+    "seeding",
+    "offline",
+    "development",
+    "testing",
+    "bulk",
+    "placeholder",
+    "tool"
+  ],
+  "author": "SG-Dev",
+  "license": "MIT",
+  "type": "commonjs"
+}
