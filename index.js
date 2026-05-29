@@ -303,6 +303,40 @@ async function getImageText(colorConfig) {
   return { ...colorConfig, imageText };
 }
 
+async function getTextColor(textConfig) {
+  if (!textConfig) {
+    throw new Error("Text config is required");
+  }
+
+  const textColorChoice = await select({
+    message: "Image text color?",
+    choices: [
+      { name: "Auto (contrast based on bg color)", value: "auto" },
+      { name: "Random", value: "random" },
+      { name: "Custom", value: "custom" },
+    ],
+  });
+
+  let textColor = "auto";
+
+  if (textColorChoice === "random") {
+    textColor = "random";
+  }
+
+  if (textColorChoice === "custom") {
+    textColor = await input({
+      message: "Enter text color (hex e.g #ff0000)",
+      validate: (v) => {
+        if (!v || v.trim() === "") return "Cannot be empty";
+        if (!/^#[0-9A-Fa-f]{6}$/.test(v))
+          return "Invalid hex color (e.g #ffffff)";
+        return true;
+      },
+    });
+  }
+  return { ...textConfig, textColor };
+}
+
 const workingDir = await getWorkingDirectory();
 const parentPath = await getParentFolder(workingDir);
 const childConfig = await getChildFolderConfig(parentPath);
@@ -310,3 +344,4 @@ const imageConfig = await getImageCount(childConfig);
 const sizeConfig = await getImageSize(imageConfig);
 const colorConfig = await getBgColor(sizeConfig);
 const textConfig = await getImageText(colorConfig);
+const textColorConfig = await getTextColor(textConfig);
