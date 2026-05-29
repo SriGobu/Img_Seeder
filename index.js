@@ -248,7 +248,60 @@ async function getBgColor(sizeConfig) {
   return { ...sizeConfig, bgColor };
 }
 
+async function getImageText(colorConfig) {
+  if (!colorConfig) {
+    throw new Error("Color config is required");
+  }
 
+  const textChoice = await select({
+    message: "Image text?",
+    choices: [
+      { name: "Default (folder name)", value: "default" },
+      { name: "Custom", value: "custom" },
+    ],
+  });
+
+  let imageText = "default";
+
+  if (textChoice === "custom") {
+    const customTextChoice = await select({
+      message: "Custom text type?",
+      choices: [
+        { name: "Same text for all images", value: "same" },
+        { name: "Different text per folder", value: "per-folder" },
+      ],
+    });
+
+    if (customTextChoice === "same") {
+      const baseText = await input({
+        message:
+          'Enter text for all images (number auto added e.g "Hello" -> "Hello 1, "Hello 2"):',
+        validate: (v) => {
+          if (!v || v.trim() === "") return "Cannot be empty";
+          return true;
+        },
+      });
+      imageText = { type: "same", base: baseText.trim() };
+    }
+
+    if (customTextChoice === "per-folder") {
+      const folderTexts = {};
+      for (const folderName of colorConfig.folderNames) {
+        const text = await input({
+          message: `Enter text for "${folderName}" (number auto added e.g "Dogs" -> "Dogs 1, "Dogs 2"):`,
+          validate: (v) => {
+            if (!v || v.trim() === "") return "Cannot be empty";
+            return true;
+          },
+        });
+        folderTexts[folderName] = text.trim();
+      }
+      imageText = { type: "pre-folder", folders: folderTexts };
+    }
+    return { ...colorConfig, imageText };
+  }
+  return { ...colorConfig, imageText };
+}
 
 const workingDir = await getWorkingDirectory();
 const parentPath = await getParentFolder(workingDir);
@@ -256,3 +309,4 @@ const childConfig = await getChildFolderConfig(parentPath);
 const imageConfig = await getImageCount(childConfig);
 const sizeConfig = await getImageSize(imageConfig);
 const colorConfig = await getBgColor(sizeConfig);
+const textConfig = await getImageText(colorConfig);
