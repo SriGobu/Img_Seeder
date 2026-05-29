@@ -219,8 +219,40 @@ async function getImageSize(imageConfig) {
   };
 }
 
+async function getBgColor(sizeConfig) {
+  if (!sizeConfig) {
+    throw new Error("Size configured is required");
+  }
+
+  const bgChoice = await select({
+    message: "Image background color?",
+    choices: [
+      { name: "Random (different per image)", value: "random" },
+      { name: "Custom (same for all images)", value: "custom" },
+    ],
+  });
+
+  let bgColor = "random";
+
+  if (bgChoice === "custom") {
+    bgColor = await input({
+      message: "Enter background color (hex e.g #ff0000):",
+      validate: (v) => {
+        if (!v || v.trim() === "") return "Cannot be empty";
+        if (!/^#[0-9-Fa-f]{6}/.test(v))
+          return "Invalid hex color (e.g #ff0000)";
+        return true;
+      },
+    });
+  }
+  return { ...sizeConfig, bgColor };
+}
+
+
+
 const workingDir = await getWorkingDirectory();
 const parentPath = await getParentFolder(workingDir);
 const childConfig = await getChildFolderConfig(parentPath);
 const imageConfig = await getImageCount(childConfig);
 const sizeConfig = await getImageSize(imageConfig);
+const colorConfig = await getBgColor(sizeConfig);
