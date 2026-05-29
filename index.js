@@ -1,4 +1,4 @@
-import { select, input } from "@inquirer/prompts";
+import { select, input, number } from "@inquirer/prompts";
 import chalk from "chalk";
 import path from "path";
 import os from "os";
@@ -12,31 +12,29 @@ async function getWorkingDirectory() {
       { name: "Custom Directory", value: "custom" },
     ],
   });
-
   if (dirChoice === "current") {
-    console.log(chalk.green(`Using current directory: ${process.cwd()}`));
-    return process.cwd();
+    const cwd = process.cwd();
+    if (!cwd || cwd.trim() === "") {
+      throw new Error("Could not get current directory");
+    }
+    return cwd;
   }
-
   const customPath = await input({
     message: "Enter your desired directory path.",
-    validate: (value) => {
-      if (fs.existsSync(path.resolve(value))) {
-        return true;
-      } else {
-        return "Directory does not exist. Please enter a valid path.";
-      }
+    validate: (v) => {
+      if (!v || v.trim() === "") return "Path cannot be empty";
+      if (!fs.existsSync(path.resolve(v))) return "Path does not exist";
+      return true;
     },
   });
-
-  console.log(chalk.green(`Using custom directory: ${customPath}`));
   return path.resolve(customPath);
 }
 
-const workingDir = await getWorkingDirectory();
-const parentPath = await getParentFolder(workingDir);
-
 async function getParentFolder(workingDir) {
+  if (!workingDir || workingDir.trim() === "") {
+    throw new Error("Working directory is required");
+  }
+
   const folderChoice = await select({
     message: "Parent folder name?",
     choices: [
@@ -45,29 +43,98 @@ async function getParentFolder(workingDir) {
     ],
   });
 
-  let folderName;
+  let folderName = "seeds";
 
-  if (folderChoice === "default") {
-    folderName = "seeds";
-    console.log(chalk.green(`Using default folder name: ${folderName}`));
-  } else {
+  if (folderChoice === "custom") {
     folderName = await input({
       message: "Enter parent folder name:",
-      validate: (value) => {
-        if (value.trim() === "") {
-          return "Folder name cannot be empty.";
-        }
+      validate: (v) => {
+        if (!v || v.trim() === "") return "Folder cannot be empty";
         return true;
       },
     });
   }
 
-  const parentPath = path.join(workingDir, folderName);
+  const parentPath = path.join(workingDir, folderName.trim());
 
   if (!fs.existsSync(parentPath)) {
     fs.mkdirSync(parentPath, { recursive: true });
   }
 
-  console.log(chalk.green(`Parent folder set to: ${parentPath}`));
   return parentPath;
 }
+
+async function getChildFolderConfig(parentPath) {
+  if (!parentPath || parentPath.trim() === "") {
+    throw new Error("Parent path is required");
+  }
+
+  const childCount = await number({
+    message: "How many child folders to create?",
+    default: 1,
+    validate: (v) => {
+      if (!v || v < 1) return "Must be at least 1";
+      return true;
+    },
+  });
+
+  const childNameChoice = await select({
+    message: "Child folder naming?",
+    choices: [
+      { name: "Default (folder1, folder2...)", value: "default" },
+      { name: "One base name (name1, name2...)", value: "base" },
+      { name: "Name each folder individually", value: "individual" },
+    ],
+  });
+
+  let folderNames = [];
+
+  if (childNameChoice === "default") {
+    for (let i = 1; i <= childCount; i++) {
+      folderNames.push(`folder${i}`);
+    }
+  }
+
+  if (childNameChoice === "base") {
+    const baseName = await input({
+      message: 'Enter base name (e.g "cat" -> cat1, cat2...)',
+      validate: (v) => {
+        if (!v || v.trim() === "") return "Cannot be empty";
+        return true;
+      },
+    });
+    for (let i = 1; i <= childCount; i++) {
+      folderNames.push(`${baseName.trim()}${i}`);
+    }
+  }
+
+  if (childNameChoice === "individual") {
+    for (let i = 1; i <= childCount; i++) {
+      const name = await input({
+        message: `Folder ${i} of ${childCount} name:`,
+        validate: (v) => {
+          if (!v || v.trim() === "") return "Cannot be empty";
+          return true;
+        },
+      });
+      folderNames.push(name.trim());
+    }
+  }
+
+  for (const name of folderNames) {
+    const folderPath = path.join(parentPath, name);
+    if (!fs.existsSync(folderPath)) {
+      fs.mkdirSync(folderPath, { recursive: true });
+    }
+  }
+
+  return {
+    childCount,
+    folderNames,
+    parentPath,
+  };
+}
+
+const workingDir = await getWorkingDirectory();
+const parentPath = await getParentFolder(workingDir);
+const childConfig = await getChildFolderConfig(parentPath);
