@@ -171,7 +171,56 @@ async function getImageCount(childConfig) {
   };
 }
 
+async function getImageSize(imageConfig) {
+  if (!imageConfig) {
+    throw new Error("Image config is required");
+  }
+
+  const sizeChoice = await select({
+    message: "Image size?",
+    choices: [
+      { name: "Default (800x600)", value: "default" },
+      { name: "Custom", value: "custom" },
+    ],
+  });
+
+  let width = 800;
+  let height = 600;
+
+  if (sizeChoice === "custom") {
+    width = await number({
+      message: "Enter image width (px):",
+      default: 800,
+      validate: (v) => {
+        if (v === undefined || v === null || v === "")
+          return "Cannot be empty - press Enter for default (800)";
+        if (v < 1) return "Must be at least 1";
+        return true;
+      },
+    });
+    if (!width || width < 1) width = 800;
+
+    height = await number({
+      message: "Enter image height (px)",
+      default: 600,
+      validate: (v) => {
+        if (v === undefined || v === null || v === "")
+          return "Cannot be empty - press Enter for default (600)";
+        if (v < 1) return "Must be at least 1";
+        return true;
+      },
+    });
+    if (!height || height < 1) height = 600;
+  }
+  return {
+    ...imageConfig,
+    width,
+    height,
+  };
+}
+
 const workingDir = await getWorkingDirectory();
 const parentPath = await getParentFolder(workingDir);
 const childConfig = await getChildFolderConfig(parentPath);
 const imageConfig = await getImageCount(childConfig);
+const sizeConfig = await getImageSize(imageConfig);
