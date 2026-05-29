@@ -135,6 +135,43 @@ async function getChildFolderConfig(parentPath) {
   };
 }
 
+async function getImageCount(childConfig) {
+  if (!childConfig || !childConfig.folderNames.length) {
+    throw new Error("Child folder config is required");
+  }
+
+  const imageCountChoice = await select({
+    message: "How many images per folder?",
+    choices: [
+      { name: "Default (7 images)", value: "default" },
+      { name: "Custom count", value: "custom" },
+    ],
+  });
+
+  let imageCount = 7;
+
+  if (imageCountChoice === "custom") {
+    imageCount = await number({
+      message: "Enter image count per folder:",
+      default: 7,
+      validate: (v) => {
+        if (!v || v < 1) return "Must be at least 1";
+        return true;
+      },
+    });
+
+    if (!imageCount || imageCount < 1) {
+      imageCount = 7;
+    }
+  }
+
+  return {
+    ...childConfig,
+    imageCount,
+  };
+}
+
 const workingDir = await getWorkingDirectory();
 const parentPath = await getParentFolder(workingDir);
 const childConfig = await getChildFolderConfig(parentPath);
+const imageConfig = await getImageCount(childConfig);
