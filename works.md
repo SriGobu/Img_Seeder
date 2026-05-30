@@ -1,14 +1,13 @@
-placeholder image generator
+# imgseeder
 
-required input
+An offline image generation tool for development and testing.
 
-path -> the working directory path or the desired path
-parent folder name -> optional default seeds
-enter count of the child folder inside the parent folder -> required
-enter count of the image that has to be generated in one folder -> required
-image width && height -> default || desired
-image bg color -> optional -> random || for each image enter
-image text -> required input for each folder based on the folder name or desired
-image text color -> optional -> random || for each image enter
-image format -> optional || required -> pdf, jpeg, jpg, png, webp
-image format converter -> required from which format to which format / folder name required || fully
+## It Works
+
+- Generates placeholder images in bulk
+- Customizable folder structure and naming
+- Configurable image dimensions
+- Solid colors or gradient backgrounds
+- Text overlay on images
+- Multiple format support (PNG, JPEG, WebP)
+- Interactive CLI prompts for easy setup
