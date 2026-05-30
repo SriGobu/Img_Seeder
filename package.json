@@ -21,7 +21,7 @@
     "placeholder",
     "tool"
   ],
-  "author": "SG-Dev",
+  "author": "sg-dev",
   "license": "MIT",
   "type": "module",
   "dependencies": {
