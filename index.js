@@ -337,6 +337,38 @@ async function getTextColor(textConfig) {
   return { ...textConfig, textColor };
 }
 
+async function getImageName(textColorConfig) {
+  if (!textColorConfig) throw new Error("Text color config is required");
+
+  const nameChoice = await select({
+    message: "Image file naming?",
+    choices: [
+      { name: "Default (image1, image2...)", value: "default" },
+      { name: "Match folder name (folder1_1, folder1_2...)", value: "folder" },
+      { name: "Custom base name (name1, name2...)", value: "custom" },
+    ],
+  });
+
+  let imageName = "default";
+
+  if (nameChoice === "folder") {
+    imageName = "folder";
+  }
+
+  if (nameChoice === "custom") {
+    const baseName = await input({
+      message: 'Enter base name for files (e.g "cat" -> cat1, cat2...):',
+      validate: (v) => {
+        if (!v || v.trim() === "") return "Cannot be empty";
+        if (/[<>:"/\\|?*]/.test(v)) return "Name cannot invalid characters";
+        return true;
+      },
+    });
+    imageName = { type: "custom", base: baseName.trim() };
+  }
+  return { ...textColorConfig, imageName };
+}
+
 const workingDir = await getWorkingDirectory();
 const parentPath = await getParentFolder(workingDir);
 const childConfig = await getChildFolderConfig(parentPath);
@@ -345,3 +377,4 @@ const sizeConfig = await getImageSize(imageConfig);
 const colorConfig = await getBgColor(sizeConfig);
 const textConfig = await getImageText(colorConfig);
 const textColorConfig = await getTextColor(textConfig);
+const nameConfig = await getImageName(textColorConfig);
