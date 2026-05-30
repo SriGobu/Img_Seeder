@@ -3,6 +3,7 @@ import chalk from "chalk";
 import path, { format } from "path";
 import os from "os";
 import fs from "fs";
+import { createCanvas } from "canvas";
 
 async function getWorkingDirectory() {
   const dirChoice = await select({
@@ -239,7 +240,7 @@ async function getBgColor(sizeConfig) {
       message: "Enter background color (hex e.g #ff0000):",
       validate: (v) => {
         if (!v || v.trim() === "") return "Cannot be empty";
-        if (!/^#[0-9-Fa-f]{6}/.test(v))
+        if (!/^#[0-9A-Fa-f]{6}$/.test(v))
           return "Invalid hex color (e.g #ff0000)";
         return true;
       },
@@ -296,7 +297,7 @@ async function getImageText(colorConfig) {
         });
         folderTexts[folderName] = text.trim();
       }
-      imageText = { type: "pre-folder", folders: folderTexts };
+      imageText = { type: "per-folder", folders: folderTexts };
     }
     return { ...colorConfig, imageText };
   }
@@ -369,7 +370,7 @@ async function getImageName(textColorConfig) {
   return { ...textColorConfig, imageName };
 }
 
-async function getImageFormat() {
+async function getImageFormat(nameConfig) {
   if (!nameConfig) throw new Error("Name config is required");
 
   const formatChoice = await select({
@@ -390,24 +391,25 @@ async function getImageFormat() {
         { name: "Custom", value: "custom" },
       ],
     });
-  }
 
-  if (qualityChoice === "custom") {
-    qualityChoice = await number({
-      message: "Enter JPEG quality (1-100):",
-      default: 90,
-      validate: (v) => {
-        if (v === undefined || v === null) return "Cannot be empty";
-        if (v < 1 || v > 100) return "Must be between 1 an 100";
-        return true;
-      },
-    });
-    if (!quality || quality < 1) {
-      quality = 90;
-    } else {
-      quality = 90;
+    if (qualityChoice === "custom") {
+      quality = await number({
+        message: "Enter JPEG quality (1-100):",
+        default: 90,
+        validate: (v) => {
+          if (v === undefined || v === null) return "Cannot be empty";
+          if (v < 1 || v > 100) return "Must be between 1 an 100";
+          return true;
+        },
+      });
+      if (!quality || quality < 1) {
+        quality = 90;
+      } else {
+        quality = 90;
+      }
     }
   }
+
   return {
     ...nameConfig,
     format: formatChoice,
@@ -418,7 +420,7 @@ async function getImageFormat() {
 function randomHex() {
   return (
     "#" +
-    Math.floor(Math.random * 0xffffff)
+    Math.floor(Math.random() * 0xffffff)
       .toString(16)
       .padStart(6, "0")
   );
@@ -448,6 +450,73 @@ function resolveText(imageText, folderName, index) {
   return `${folderName} ${index}`;
 }
 
+async function generateImages(config) {
+  const {
+    parentPath,
+    folderName,
+    folderNames,
+    imageCount,
+    width,
+    height,
+    bgColor,
+    imageText,
+    imageName,
+    format,
+    quality,
+    textColor,
+  } = config;
+
+  let totalGenerated = 0;
+
+  console.log(chalk.cyan("\n Generating images...\n"));
+
+  for (const folderName of folderNames) {
+    const folderPath = path.join(parentPath, folderName);
+    console.log(chalk.yellow(`${folderName}`));
+
+    for (let i = 1; i <= imageCount; i++) {
+      const bg = bgColor === "random" ? randomHex() : bgColor;
+      const tc =
+        textColor === "auto"
+          ? contrastColor(bg)
+          : textColor === "random"
+            ? randomHex()
+            : textColor;
+      const label = resolveText(imageText, folderName, i);
+      const fileName = resolveFileName(imageName, folderName, i, format);
+      const filePath = path.join(folderPath, fileName);
+
+      const canvas = createCanvas(width, height);
+      const ctx = canvas.getContext("2d");
+
+      ctx.fillStyle = bg;
+      ctx.fillRect(0, 0, width, height);
+
+      const fontSize = Math.max(16, Math.min(width, height) / 10);
+      ctx.fillStyle = tc;
+      ctx.font = `bold ${fontSize}px sans-serif`;
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText(label, width / 2, height / 2);
+
+      const buffer =
+        format === "jpeg"
+          ? canvas.toBuffer("image/jpeg", { quality: quality / 100 })
+          : canvas.toBuffer("image/png");
+
+      fs.writeFileSync(filePath, buffer);
+      totalGenerated++;
+      console.log(chalk.green(` ${fileName}`) + chalk.gray(`(${bg})`));
+    }
+  }
+  console.log(
+    chalk.bold.cyan(
+      `\n Done! ${totalGenerated} image${totalGenerated !== 1 ? "s" : ""} generated across ${folderNames.length} folder${folderNames.length !== 1 ? "s" : ""}.`,
+    ),
+  );
+  console.log(chalk.gray(`Output: ${parentPath}\n`));
+}
+
 const workingDir = await getWorkingDirectory();
 const parentPath = await getParentFolder(workingDir);
 const childConfig = await getChildFolderConfig(parentPath);
@@ -458,3 +527,5 @@ const textConfig = await getImageText(colorConfig);
 const textColorConfig = await getTextColor(textConfig);
 const nameConfig = await getImageName(textColorConfig);
 const formatConfig = await getImageFormat(nameConfig);
+
+await generateImages(formatConfig);
