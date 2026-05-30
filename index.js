@@ -1,6 +1,6 @@
 import { select, input, number } from "@inquirer/prompts";
 import chalk from "chalk";
-import path from "path";
+import path, { format } from "path";
 import os from "os";
 import fs from "fs";
 
@@ -369,6 +369,52 @@ async function getImageName(textColorConfig) {
   return { ...textColorConfig, imageName };
 }
 
+async function getImageFormat() {
+  if (!nameConfig) throw new Error("Name config is required");
+
+  const formatChoice = await select({
+    message: "Image format",
+    choices: [
+      { name: "PNG (.png)", value: "png" },
+      { name: "JPEG (.jpeg)", value: "jpeg" },
+    ],
+  });
+
+  let quality = 100;
+
+  if (formatChoice === "jpeg") {
+    const qualityChoice = await select({
+      message: "JPEG quality?",
+      choices: [
+        { name: "Default (90)", value: "default" },
+        { name: "Custom", value: "custom" },
+      ],
+    });
+  }
+
+  if (qualityChoice === "custom") {
+    qualityChoice = await number({
+      message: "Enter JPEG quality (1-100):",
+      default: 90,
+      validate: (v) => {
+        if (v === undefined || v === null) return "Cannot be empty";
+        if (v < 1 || v > 100) return "Must be between 1 an 100";
+        return true;
+      },
+    });
+    if (!quality || quality < 1) {
+      quality = 90;
+    } else {
+      quality = 90;
+    }
+  }
+  return {
+    ...nameConfig,
+    format: formatChoice,
+    quality,
+  };
+}
+
 const workingDir = await getWorkingDirectory();
 const parentPath = await getParentFolder(workingDir);
 const childConfig = await getChildFolderConfig(parentPath);
@@ -378,3 +424,4 @@ const colorConfig = await getBgColor(sizeConfig);
 const textConfig = await getImageText(colorConfig);
 const textColorConfig = await getTextColor(textConfig);
 const nameConfig = await getImageName(textColorConfig);
+const formatConfig = await getImageFormat(nameConfig);
