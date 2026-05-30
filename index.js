@@ -415,6 +415,39 @@ async function getImageFormat() {
   };
 }
 
+function randomHex() {
+  return (
+    "#" +
+    Math.floor(Math.random * 0xffffff)
+      .toString(16)
+      .padStart(6, "0")
+  );
+}
+
+function contrastColor(hex) {
+  const r = parseInt(hex.slice(1, 3), 16);
+  const g = parseInt(hex.slice(3, 5), 16);
+  const b = parseInt(hex.slice(5, 7), 16);
+  const luminance = (0.299 * r + 0.587 * g + 0.114 * b) / 255;
+  return luminance > 0.5 ? "#000000" : "#ffffff";
+}
+
+function resolveFileName(imageName, folderName, index, format) {
+  const ext = format === "jpeg" ? "jpg" : "png";
+  if (imageName === "default") return `image${index}.${ext}`;
+  if (imageName === "folder") return `${folderName}_${index}.${ext}`;
+  if (imageName?.type === "custom") return `${imageName.base}${index}.${ext}`;
+  return `image${index}.${ext}`;
+}
+
+function resolveText(imageText, folderName, index) {
+  if (imageText === "default") return `${folderName} ${index}`;
+  if (imageText?.type === "same") return `${imageText.base} ${index}`;
+  if (imageText?.type === "per-folder")
+    return `${imageText.folders[folderName]} ${index}`;
+  return `${folderName} ${index}`;
+}
+
 const workingDir = await getWorkingDirectory();
 const parentPath = await getParentFolder(workingDir);
 const childConfig = await getChildFolderConfig(parentPath);
