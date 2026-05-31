@@ -1,6 +1,6 @@
 {
   "name": "imgseeder",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Offline image seeding tool for development and testing purposes.",
   "main": "index.js",
   "bin": {
