@@ -21,7 +21,7 @@ async function askNumber(message, defaultVal, min, max) {
     validate: (v) => {
       if (v === undefined || v === null) return "Cannot be empty";
       if (min !== undefined && v < min) return `Must be at least ${min}`;
-      if (max !== undefined && v > max) return `Must be at least ${max}`;
+      if (max !== undefined && v > max) return `Must be at most ${max}`;
       return true;
     },
   });
@@ -304,7 +304,6 @@ async function collectAllInputs() {
     { name: "JPG (.jpg)", value: "jpg" },
     { name: "JPEG (.jpeg)", value: "jpeg" },
     { name: "WEBP (.webp)", value: "webp" },
-    { name: "PDF (.pdf)", value: "pdf" },
   ]);
 
   let quality = 300;
@@ -406,7 +405,7 @@ async function generateImages(config) {
         format === "jpg" || format === "jpeg"
           ? canvas.toBuffer("image/jpeg", { quality: quality / 600 })
           : format === "webp"
-            ? canvas.toBuffer("image/png")
+            ? canvas.toBuffer("image/webp")
             : canvas.toBuffer("image/png");
 
       fs.writeFileSync(filePath, buffer);
