@@ -1,3 +1,4 @@
+#!/usr/bin/env node
 import { select, input, number } from "@inquirer/prompts";
 import chalk from "chalk";
 import path, { format } from "path";
