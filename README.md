@@ -2,6 +2,18 @@
 
 An offline image generation tool for development and testing.
 
+## Warning
+
+> **Based on real experience:**
+>
+> - Generating **10,000+ folders** with **10,000+ images** will freeze your system
+> - Each image is processed in memory before writing to disk
+> - Your CPU and RAM will max out on large generations
+> - Force shutdown may be the only option if system freezes
+> - Start small - text with **10 folders / 100 images** first
+> - Scale up gradually based on your hardware capability
+
+
 ## Installation
 
 ### Windows
